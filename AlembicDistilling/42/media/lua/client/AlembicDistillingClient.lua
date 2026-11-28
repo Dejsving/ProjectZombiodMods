@@ -17,7 +17,9 @@ local function repairStationSprite(object)
         object:setSprite(getSprite("alembic_tier3_0"))
     end
 
-    object:setName(getText("IGUI_AlembicDistilling_StationaryName"))
+    local nameKey = AlembicDistilling.isBarrelDistillery(object)
+        and "IGUI_AlembicDistilling_BarrelName" or "IGUI_AlembicDistilling_StationaryName"
+    object:setName(getText(nameKey))
 end
 
 --- Подготавливает куб до штатного Java-кода построения меню жидкости.
@@ -88,11 +90,13 @@ function stationaryDistillAction:isValid()
     end
 
     if isClient() then
-        self.receiver = self.character:getInventory():getItemWithID(self.receiverId)
+        self.receiver = self.character:getInventory():getItemWithIDRecursiv(self.receiverId)
     end
 
     local amount = AlembicDistilling.getVodkaAmount(self.station:getFluidContainer(), self.character)
     return amount > 0
+        and (not AlembicDistilling.isBarrelDistillery(self.station)
+            or AlembicDistilling.getCoolingWater(self.station) >= AlembicDistilling.getRequiredCoolingWater(self.station))
         and self.receiver ~= nil
         and AlembicDistilling.isValidReceiver(self.receiver, amount)
 end
@@ -119,7 +123,9 @@ end
 
 --- Сбрасывает индикатор прогресса при отмене действия.
 function stationaryDistillAction:stop()
-    self.receiver:setJobDelta(0)
+    if self.receiver then
+        self.receiver:setJobDelta(0)
+    end
     ISBaseTimedAction.stop(self)
 end
 
@@ -138,7 +144,9 @@ function stationaryDistillAction:perform()
             "receiverId", self.receiverId
         )
     else
-        AlembicDistilling.processStationaryDistillation(self.character, self.station, self.receiver)
+        if not AlembicDistilling.processStationaryDistillation(self.character, self.station, self.receiver) then
+            self.character:Say(getText("IGUI_AlembicDistilling_OperationFailed"))
+        end
     end
     ISBaseTimedAction.perform(self)
 end
@@ -300,11 +308,18 @@ local function fillStationContextMenu(playerNumber, context, worldObjects)
     local character = getSpecificPlayer(playerNumber)
     local fluidContainer = station:getFluidContainer()
     removeDefaultStationMenus(context, station)
-    local rootOption = context:addOption(getText("IGUI_AlembicDistilling_StationaryName"))
+    local barrel = AlembicDistilling.isBarrelDistillery(station)
+    local nameKey = barrel and "IGUI_AlembicDistilling_BarrelName" or "IGUI_AlembicDistilling_StationaryName"
+    local rootOption = context:addOption(getText(nameKey))
     local menu = ISContextMenu:getNew(context)
     context:addSubMenu(rootOption, menu)
 
     addFuelMenu(menu, worldObjects, playerNumber, station)
+    if barrel then
+        menu:addOption(getText("IGUI_AlembicDistilling_CoolingLevel",
+            string.format("%.3f", AlembicDistilling.getCoolingWater(station)),
+            AlembicDistilling.getCoolingCapacity()))
+    end
 
     local liquidOption = menu:addOption(getText("ContextMenu_AlembicDistilling_Liquid"))
     local liquidMenu = ISContextMenu:getNew(menu)
@@ -323,7 +338,14 @@ local function fillStationContextMenu(playerNumber, context, worldObjects)
     if not ready then
         distillOption.notAvailable = true
         local tooltip = ISWorldObjectContextMenu.addToolTip()
-        tooltip.description = getText("IGUI_AlembicDistilling_StationaryRequirements")
+        local requirementsKey = barrel and "IGUI_AlembicDistilling_BarrelRequirements"
+            or "IGUI_AlembicDistilling_StationaryRequirements"
+        tooltip.description = getText(requirementsKey)
+        local required = AlembicDistilling.getRequiredCoolingWater(station)
+        if barrel and required > AlembicDistilling.getCoolingWater(station) then
+            tooltip.description = tooltip.description .. " <LINE> "
+                .. getText("IGUI_AlembicDistilling_CoolingRequired", string.format("%.3f", required))
+        end
         distillOption.toolTip = tooltip
         return
     end
@@ -338,7 +360,19 @@ local function fillStationContextMenu(playerNumber, context, worldObjects)
     end
 end
 
+--- Сообщает персонажу об отклонённой сервером операции.
+local function onServerCommand(module, command, args)
+    if module ~= "AlembicDistilling" or command ~= "operationFailed" or not args then
+        return
+    end
+    local character = getPlayerByOnlineID(args.playerId)
+    if character then
+        character:Say(getText("IGUI_AlembicDistilling_OperationFailed"))
+    end
+end
+
 Events.OnObjectAdded.Add(onObjectAdded)
 Events.OnPlayerMove.Add(onPlayerMove)
 Events.OnPreFillWorldObjectContextMenu.Add(onPreFillWorldObjectContextMenu)
 Events.OnFillWorldObjectContextMenu.Add(fillStationContextMenu)
+Events.OnServerCommand.Add(onServerCommand)

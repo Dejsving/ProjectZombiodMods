@@ -5,3 +5,5 @@ modversion=0.2.0
 versionMin=42.22.2
 pack=alembic_tier3
 tiledef=alembic_tier3 511
+pack=alembic_tier4
+tiledef=alembic_tier4 512

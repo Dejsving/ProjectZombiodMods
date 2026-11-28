@@ -12,25 +12,47 @@ local function findStation(args)
     return nil
 end
 
+--- Уведомляет клиента, если состояние аппарата изменилось до обработки операции.
+local function rejectOperation(character)
+    sendServerCommand(character, "AlembicDistilling", "operationFailed", {
+        playerId = character:getOnlineID(),
+    })
+end
+
 --- Принимает подтверждённое клиентом завершение перегонки и повторно проверяет данные на сервере.
 local function onClientCommand(module, command, character, args)
-    if module ~= "AlembicDistilling" or command ~= "distillStation" or not character then
+    if module ~= "AlembicDistilling"
+            or (command ~= "distillStation" and command ~= "addCoolingWater")
+            or not character or not args
+            or type(args.x) ~= "number" or type(args.y) ~= "number"
+            or type(args.z) ~= "number" or type(args.index) ~= "number"
+            or type(args.receiverId) ~= "number" then
         return
     end
 
     local station = findStation(args)
-    local receiver = character:getInventory():getItemWithID(args.receiverId)
+    local receiver = character:getInventory():getItemWithIDRecursiv(args.receiverId)
     if not station or not receiver then
+        rejectOperation(character)
         return
     end
 
     local distanceX = character:getX() - (station:getX() + 0.5)
     local distanceY = character:getY() - (station:getY() + 0.5)
     if character:getZ() ~= station:getZ() or distanceX * distanceX + distanceY * distanceY > 9 then
+        rejectOperation(character)
         return
     end
 
-    AlembicDistilling.processStationaryDistillation(character, station, receiver)
+    local success
+    if command == "addCoolingWater" then
+        success = AlembicDistilling.addCoolingWater(station, receiver)
+    else
+        success = AlembicDistilling.processStationaryDistillation(character, station, receiver)
+    end
+    if not success then
+        rejectOperation(character)
+    end
 end
 
 Events.OnClientCommand.Add(onClientCommand)

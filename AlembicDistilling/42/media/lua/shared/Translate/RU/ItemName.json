@@ -1,5 +1,7 @@
 {
     "AlembicDistilling.Alembic_Portable": "Переносной перегонный аппарат",
     "AlembicDistilling.Alembic_Stationary_Bucket": "Стационарный перегонный аппарат",
-    "Alembic_Stationary_Bucket": "Стационарный перегонный аппарат"
+    "Alembic_Stationary_Bucket": "Стационарный перегонный аппарат",
+    "AlembicDistilling.Alembic_Stationary_Barrel": "Бочковой перегонный аппарат",
+    "Alembic_Stationary_Barrel": "Бочковой перегонный аппарат"
 }

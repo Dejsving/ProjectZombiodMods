@@ -3,5 +3,6 @@
     "DistillInCopperPortableAlembic": "Перегнать в переносном перегонном аппарате",
     "AlembicDistilling.Alembic_Stationary_Bucket": "Построить стационарный перегонный аппарат",
     "Alembic_Stationary_Bucket": "Стационарный перегонный аппарат",
-    "MakeStationaryBucketAlembic": "Собрать стационарный перегонный аппарат"
+    "MakeStationaryBucketAlembic": "Собрать стационарный перегонный аппарат",
+    "MakeStationaryBarrelAlembic": "Собрать бочковой перегонный аппарат"
 }

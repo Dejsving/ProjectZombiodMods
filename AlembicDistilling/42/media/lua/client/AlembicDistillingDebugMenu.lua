@@ -40,6 +40,18 @@ DebugMenu.GIFTS = {
             { fullType = "Base.WeldingRods", count = 1 },
             { fullType = "Base.WeldingMask", count = 1 },
         },
+        BarrelKit = {
+            label = "ContextMenu_AlembicDistilling_Debug_BarrelKit",
+            items = {
+                { fullType = "Base.MetalDrum", count = 1 },
+                { fullType = "Base.CopperSheet", count = 4 },
+                { fullType = "Base.MetalPipe", count = 4 },
+                { fullType = "Base.BucketEmpty", count = 1 },
+                { fullType = "Base.BlowTorch", count = 1 },
+                { fullType = "Base.WeldingRods", count = 1 },
+                { fullType = "Base.WeldingMask", count = 1 },
+            },
+        },
     },
     Hammer = {
         label = "ContextMenu_AlembicDistilling_Debug_Hammer",
@@ -81,6 +93,7 @@ local function getTestKit()
         "Splinters",
         "PortableKit",
         "StationaryKit",
+        "BarrelKit",
         "Hammer",
         "Buckets",
     }) do
@@ -130,6 +143,7 @@ function DebugMenu.fill(playerNumber, context, worldObjects, test)
         "Splinters",
         "PortableKit",
         "StationaryKit",
+        "BarrelKit",
         "Hammer",
         "Buckets",
     }) do

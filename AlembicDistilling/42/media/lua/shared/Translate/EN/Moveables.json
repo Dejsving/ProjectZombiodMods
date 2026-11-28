@@ -1,4 +1,6 @@
 {
     "AlembicDistilling_AlembicDistillationStation": "Stationary Bucket Distillery",
-    "AlembicDistillationStation": "Stationary Bucket Distillery"
+    "AlembicDistillationStation": "Stationary Bucket Distillery",
+    "AlembicDistilling_AlembicBarrelStation": "Barrel Distillery",
+    "AlembicBarrelStation": "Barrel Distillery"
 }

@@ -48,4 +48,29 @@ module AlembicDistilling
             Running = CampfireRunning,
         }
     }
+
+    item Alembic_Stationary_Barrel
+    {
+        DisplayCategory = Furniture,
+        ItemType = base:moveable,
+        Weight = 40.0,
+        Icon = Alembic_Tier4,
+        WorldObjectSprite = alembic_tier4_0,
+        RequiresEquippedBothHands = true,
+        Tags = base:hasmetal;base:heavyitem,
+        component FluidContainer
+        {
+            ContainerName = BarrelDistillationApparatus,
+            Capacity = 100.0,
+            TransferRate = 1.0,
+            InitialPercentMin = 0.0,
+            InitialPercentMax = 0.0,
+        }
+        component CraftBenchSounds
+        {
+            AddFuel = FireplaceAddFuel,
+            LightFire = CampfireLight,
+            Running = CampfireRunning,
+        }
+    }
 }

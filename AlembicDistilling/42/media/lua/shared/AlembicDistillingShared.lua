@@ -23,6 +23,8 @@ local targetAlcohol = 0.40
 local minimumHeat = 1.6
 local minimumBatchAmount = 0.1
 local minimumStationFuel = 30
+local coolingCapacity = 50
+local coolingPerLitre = 0.5
 local cookingXpPerLitre = 2
 local alembicType = "AlembicDistilling.Alembic_Portable"
 local stationarySprites = {
@@ -30,6 +32,12 @@ local stationarySprites = {
     alembic_tier3_1 = true,
     alembic_tier3_2 = true,
     alembic_tier3_3 = true,
+}
+local barrelSprites = {
+    alembic_tier4_0 = true,
+    alembic_tier4_1 = true,
+    alembic_tier4_2 = true,
+    alembic_tier4_3 = true,
 }
 
 AlembicDistilling = AlembicDistilling or {}
@@ -87,12 +95,69 @@ function AlembicDistilling.isStationaryDistillery(object)
 
     local fluidContainer = object:getFluidContainer()
     local sprite = object:getSprite()
-    return fluidContainer ~= nil
-        and math.abs(fluidContainer:getCapacity() - 10) < 0.001
-        and (
-            object:getModData().alembicDistillingStation == true
-            or sprite ~= nil and stationarySprites[sprite:getName()] == true
-        )
+    if not fluidContainer then
+        return false
+    end
+    local name = sprite and sprite:getName()
+    return math.abs(fluidContainer:getCapacity() - 10) < 0.001
+            and (object:getModData().alembicDistillingStation == true or stationarySprites[name] == true)
+        or math.abs(fluidContainer:getCapacity() - 100) < 0.001 and barrelSprites[name] == true
+end
+
+--- Определяет бочковой куб по зарегистрированному спрайту и вместимости.
+function AlembicDistilling.isBarrelDistillery(object)
+    if not AlembicDistilling.isStationaryDistillery(object) then
+        return false
+    end
+    local sprite = object:getSprite()
+    return sprite ~= nil and barrelSprites[sprite:getName()] == true
+end
+
+--- Возвращает количество воды во внутреннем охладителе бочкового куба.
+function AlembicDistilling.getCoolingWater(object)
+    return math.max(0, math.min(coolingCapacity, tonumber(object:getModData().alembicCoolingWater) or 0))
+end
+
+--- Рассчитывает необходимый для текущей партии объём охлаждающей воды.
+function AlembicDistilling.getRequiredCoolingWater(object)
+    if not AlembicDistilling.isBarrelDistillery(object) then
+        return 0
+    end
+    return object:getFluidContainer():getAmount() * coolingPerLitre
+end
+
+--- Проверяет, что предмет содержит только воду, пригодную для охлаждения.
+function AlembicDistilling.isCoolingWaterSource(item)
+    local container = item and item:getFluidContainer()
+    if not container or container:isEmpty() then
+        return false
+    end
+    local fluid = container:getPrimaryFluid()
+    return fluid ~= nil and container:isPureFluid(fluid)
+        and (fluid:getFluidTypeString() == "Water" or fluid:getFluidTypeString() == "TaintedWater")
+end
+
+--- Переливает воду из предмета во внутренний резервуар и синхронизирует изменения.
+function AlembicDistilling.addCoolingWater(object, item)
+    if not AlembicDistilling.isBarrelDistillery(object) or not AlembicDistilling.isCoolingWaterSource(item) then
+        return false
+    end
+    local current = AlembicDistilling.getCoolingWater(object)
+    local container = item:getFluidContainer()
+    local amount = math.min(container:getAmount(), coolingCapacity - current)
+    if amount <= 0 then
+        return false
+    end
+    container:adjustAmount(container:getAmount() - amount)
+    object:getModData().alembicCoolingWater = current + amount
+    item:syncItemFields()
+    object:transmitModData()
+    return true
+end
+
+--- Возвращает вместимость внутреннего резервуара охлаждения.
+function AlembicDistilling.getCoolingCapacity()
+    return coolingCapacity
 end
 
 --- Возвращает true, если предмет подходит для приёма рассчитанного объёма водки.
@@ -123,6 +188,8 @@ function AlembicDistilling.canStartStationaryDistillation(object, character)
     return hasMinimumBatchAmount(container)
         and getAllowedFluid(container) ~= nil
         and AlembicDistilling.getVodkaAmount(container, character) > 0
+        and (not AlembicDistilling.isBarrelDistillery(object)
+            or AlembicDistilling.getCoolingWater(object) >= AlembicDistilling.getRequiredCoolingWater(object))
 end
 
 --- Выполняет перегонку из стационарного куба в выбранный контейнер.
@@ -138,6 +205,11 @@ function AlembicDistilling.processStationaryDistillation(character, object, rece
         return false
     end
 
+    if AlembicDistilling.isBarrelDistillery(object) then
+        object:getModData().alembicCoolingWater = math.max(0,
+            AlembicDistilling.getCoolingWater(object) - AlembicDistilling.getRequiredCoolingWater(object))
+        object:transmitModData()
+    end
     sourceContainer:Empty()
     receiver:getFluidContainer():addFluid(Fluid.Get("Vodka"), vodkaAmount)
     object:sync()

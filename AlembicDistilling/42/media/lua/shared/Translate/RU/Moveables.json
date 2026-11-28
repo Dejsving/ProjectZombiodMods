@@ -1,4 +1,6 @@
 {
     "AlembicDistilling_AlembicDistillationStation": "Стационарный перегонный аппарат",
-    "AlembicDistillationStation": "Стационарный перегонный аппарат"
+    "AlembicDistillationStation": "Стационарный перегонный аппарат",
+    "AlembicDistilling_AlembicBarrelStation": "Бочковой перегонный аппарат",
+    "AlembicBarrelStation": "Бочковой перегонный аппарат"
 }

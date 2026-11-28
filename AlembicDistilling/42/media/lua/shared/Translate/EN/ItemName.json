@@ -1,5 +1,7 @@
 {
     "AlembicDistilling.Alembic_Portable": "Portable Distillation Apparatus",
     "AlembicDistilling.Alembic_Stationary_Bucket": "Stationary Bucket Distillery",
-    "Alembic_Stationary_Bucket": "Stationary Bucket Distillery"
+    "Alembic_Stationary_Bucket": "Stationary Bucket Distillery",
+    "AlembicDistilling.Alembic_Stationary_Barrel": "Barrel Distillery",
+    "Alembic_Stationary_Barrel": "Barrel Distillery"
 }
