@@ -1,0 +1,6 @@
+name=FixBucketLargeWoodTranslation
+id=FixBucketLargeWoodTranslation
+description=Fixes the Russian translation of the large wooden bucket.
+author=Dejsving
+modversion=1.0.0
+versionMin=42.22.2
