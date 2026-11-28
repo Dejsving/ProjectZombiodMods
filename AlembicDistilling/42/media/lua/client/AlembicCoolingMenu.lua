@@ -1,8 +1,7 @@
-require "ISUI/ISUIHandler"
 require "TimedActions/ISBaseTimedAction"
 
 local coolingAction = ISBaseTimedAction:derive("ISAlembicCoolingAction")
-local radialActive = false
+local coolingMenu = {}
 
 --- Проверяет доступность воды и свободного места в охладителе.
 function coolingAction:isValid()
@@ -70,35 +69,6 @@ function coolingAction:new(character, station, item)
     return action
 end
 
---- Находит ближайший бочковой куб в пределах соседних клеток.
-local function findNearbyBarrel(player)
-    local square = player:getCurrentSquare()
-    if not square then
-        return nil
-    end
-    local nearest, nearestDistance
-    for y = -1, 1 do
-        for x = -1, 1 do
-            local nearby = getCell():getGridSquare(square:getX() + x, square:getY() + y, square:getZ())
-            if nearby then
-                local objects = nearby:getObjects()
-                for index = 0, objects:size() - 1 do
-                    local object = objects:get(index)
-                    if AlembicDistilling.isBarrelDistillery(object) then
-                        local dx = player:getX() - (object:getX() + 0.5)
-                        local dy = player:getY() - (object:getY() + 0.5)
-                        local distance = dx * dx + dy * dy
-                        if distance <= 2.25 and (not nearestDistance or distance < nearestDistance) then
-                            nearest, nearestDistance = object, distance
-                        end
-                    end
-                end
-            end
-        end
-    end
-    return nearest
-end
-
 --- Подводит персонажа к кубу и запускает заливку из выбранного предмета.
 local function startCoolingFill(player, station, item)
     if luautils.walkAdjObject(player, station, true) then
@@ -107,59 +77,26 @@ local function startCoolingFill(player, station, item)
     end
 end
 
---- Показывает радиальное меню доступных контейнеров с водой.
-local function showCoolingMenu(player, station)
-    local menu = getPlayerRadialMenu(player:getPlayerNum())
-    if menu:isReallyVisible() then
-        menu:undisplay()
-        return
-    end
-    menu:clear()
+--- Добавляет уровень охлаждающей воды и выбор доступного контейнера.
+function coolingMenu.addOption(menu, player, station)
+    local option = menu:addOption(getText("IGUI_AlembicDistilling_CoolingLevel",
+        string.format("%.3f", AlembicDistilling.getCoolingWater(station)),
+        AlembicDistilling.getCoolingCapacity()))
+    local sourceMenu = ISContextMenu:getNew(menu)
+    menu:addSubMenu(option, sourceMenu)
     local sources = player:getInventory():getAllEvalRecurse(AlembicDistilling.isCoolingWaterSource, ArrayList.new())
     if AlembicDistilling.getCoolingWater(station) >= AlembicDistilling.getCoolingCapacity() then
-        menu:addSlice(getText("IGUI_AlembicDistilling_CoolingFull"), getTexture("Item_WaterDrop"))
+        sourceMenu:addOption(getText("IGUI_AlembicDistilling_CoolingFull")).notAvailable = true
     elseif sources:size() == 0 then
-        menu:addSlice(getText("IGUI_AlembicDistilling_NoCoolingSource"), getTexture("Item_WaterDrop"))
+        sourceMenu:addOption(getText("IGUI_AlembicDistilling_NoCoolingSource")).notAvailable = true
     else
         for index = 0, sources:size() - 1 do
             local item = sources:get(index)
             local label = getText("IGUI_AlembicDistilling_AddCoolingFrom", item:getDisplayName(),
                 string.format("%.2f", item:getFluidContainer():getAmount()))
-            menu:addSlice(label, getTexture("Item_WaterDrop"), startCoolingFill, player, station, item)
+            sourceMenu:addOption(label, player, startCoolingFill, station, item)
         end
     end
-    menu:center()
-    menu:addToUIManager()
 end
 
-local originalKeyStart = ISUIHandler.onKeyStartPressed
-local originalKeyRelease = ISUIHandler.onKeyPressed
-
---- Использует клавишу радиального меню машины рядом с бочковым кубом.
-ISUIHandler.onKeyStartPressed = function(key)
-    local player = getSpecificPlayer(0)
-    if getCore():isKey(KeybindId.VEHICLE_RADIAL_MENU, key) and player and not player:isDead()
-            and not ISVehicleMenu.getVehicleToInteractWith(player)
-            and not AnimalContextMenu.getAnimalToInteractWith(player) then
-        local station = findNearbyBarrel(player)
-        if station then
-            radialActive = true
-            showCoolingMenu(player, station)
-            return
-        end
-    end
-    originalKeyStart(key)
-end
-
---- Не переключает интерфейс при отпускании клавиши меню охладителя.
-ISUIHandler.onKeyPressed = function(key)
-    if radialActive and getCore():isKey(KeybindId.VEHICLE_RADIAL_MENU, key) then
-        radialActive = false
-        local menu = getPlayerRadialMenu(0)
-        if not getCore():getOptionRadialMenuKeyToggle() and menu:isReallyVisible() then
-            menu:undisplay()
-        end
-        return
-    end
-    originalKeyRelease(key)
-end
+return coolingMenu

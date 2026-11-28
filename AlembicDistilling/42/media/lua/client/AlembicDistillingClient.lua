@@ -1,4 +1,5 @@
 require "TimedActions/ISBaseTimedAction"
+local coolingMenu = require "AlembicCoolingMenu"
 
 --- Восстанавливает повреждённый прежний визуал зарегистрированным мировым спрайтом.
 local function repairStationSprite(object)
@@ -174,18 +175,17 @@ end
 --- Добавляет интерфейс жидкости и запуска перегонки в контекстное меню стационарного куба.
 --- Удаляет ванильные отдельные меню печи и жидкости для этого стационарного аппарата.
 local function removeDefaultStationMenus(context, station)
-    local duplicateNames = {
-        station:getTileName(),
-        station:getName(),
-        station:getFluidUiName(),
-        ISWorldObjectContextMenu.getMoveableDisplayName(station),
-    }
-
-    for _, duplicateName in ipairs(duplicateNames) do
-        if duplicateName then
-            context:removeOptionByName(duplicateName)
+    local function removeByName(name)
+        if name then
+            while context:getOptionFromName(name) do
+                context:removeOptionByName(name)
+            end
         end
     end
+    removeByName(station:getTileName())
+    removeByName(station:getName())
+    removeByName(station:getFluidUiName())
+    removeByName(ISWorldObjectContextMenu.getMoveableDisplayName(station))
 end
 
 --- Добавляет в подменю топлива штатные действия загрузки, розжига и тушения.
@@ -307,7 +307,12 @@ local function fillStationContextMenu(playerNumber, context, worldObjects)
 
     local character = getSpecificPlayer(playerNumber)
     local fluidContainer = station:getFluidContainer()
-    removeDefaultStationMenus(context, station)
+    for _, object in ipairs(worldObjects) do
+        local master = object:getMasterObject()
+        if AlembicDistilling.isStationaryDistillery(master) then
+            removeDefaultStationMenus(context, master)
+        end
+    end
     local barrel = AlembicDistilling.isBarrelDistillery(station)
     local nameKey = barrel and "IGUI_AlembicDistilling_BarrelName" or "IGUI_AlembicDistilling_StationaryName"
     local rootOption = context:addOption(getText(nameKey))
@@ -316,9 +321,7 @@ local function fillStationContextMenu(playerNumber, context, worldObjects)
 
     addFuelMenu(menu, worldObjects, playerNumber, station)
     if barrel then
-        menu:addOption(getText("IGUI_AlembicDistilling_CoolingLevel",
-            string.format("%.3f", AlembicDistilling.getCoolingWater(station)),
-            AlembicDistilling.getCoolingCapacity()))
+        coolingMenu.addOption(menu, character, station)
     end
 
     local liquidOption = menu:addOption(getText("ContextMenu_AlembicDistilling_Liquid"))
