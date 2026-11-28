@@ -80,7 +80,7 @@
 
 ### Характеристики
 
-- требование навыка: `MetalWelding:4`, с возможным повышением до `5`;
+- требование навыка: `MetalWelding:5`;
 - объём партии: до `10 л`;
 - корпус: `Base.Bucket` или `Base.BucketForged`;
 - `Base.SmallCopperSheet` ×4;
@@ -108,7 +108,7 @@
 
 ### Характеристики
 
-- требование навыка: `MetalWelding:4`, с возможным повышением до `5`;
+- требование навыка: `MetalWelding:7`;
 - корпус: `Base.MetalDrum`, `Base.Mov_OrangeBarrel`, `Base.Mov_LightGreenBarrel` или `Base.Mov_DarkGreenBarrel`;
 - `Base.CopperSheet` ×4;
 - `Base.MetalPipe` ×4;
@@ -134,6 +134,9 @@
 ```text
 выход_водки = объём_сырья * крепость_сырья * (0.70 + уровень_Cooking / 100) / 0.40
 ```
+
+При Cooking 5 и выше чистую водку также можно перегнать в `RubbingAlcohol`:
+`объём_водки * 0.40 * (0.60 + Cooking * 0.02)`.
 
 Коэффициенты выхода с одного литра при Cooking 5:
 

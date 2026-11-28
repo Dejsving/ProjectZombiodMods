@@ -30,7 +30,7 @@ module AlembicDistilling
         ItemType = base:moveable,
         Weight = 25.0,
         Icon = Alembic_Tier3,
-        WorldObjectSprite = alembic_tier3_0,
+        WorldObjectSprite = Alembic_Bucket_0,
         RequiresEquippedBothHands = true,
         Tags = base:hasmetal;base:heavyitem,
         component FluidContainer
@@ -55,7 +55,7 @@ module AlembicDistilling
         ItemType = base:moveable,
         Weight = 40.0,
         Icon = Alembic_Tier4,
-        WorldObjectSprite = alembic_tier4_0,
+        WorldObjectSprite = Alembic_Barrel_0,
         RequiresEquippedBothHands = true,
         Tags = base:hasmetal;base:heavyitem,
         component FluidContainer

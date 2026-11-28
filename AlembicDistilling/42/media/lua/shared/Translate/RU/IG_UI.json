@@ -1,5 +1,6 @@
 {
     "Tooltip_AlembicDistilling_Distill": "Аппарат должен быть сильно нагрет и содержать не менее 100 мл одного разрешённого алкоголя. Полученная водка 40% остаётся в аппарате. Выход зависит от уровня Cooking, а опыт Cooking начисляется за объём перегнанного сырья.",
+    "Tooltip_AlembicDistilling_MedicalDistill": "Нагрейте аппарат с не менее 100 мл чистой водки. Требуется кулинария 5. Полученный медицинский спирт остаётся в аппарате; выход и опыт зависят от объёма водки.",
     "Tooltip_AlembicDistilling_StationaryBuild": "Стационарный перегонный аппарат с рабочим резервуаром на 10 л. Топливо и алкоголь загружаются через разные интерфейсы.",
     "Tooltip_AlembicDistilling_BarrelBuild": "Бочковой перегонный аппарат с рабочим резервуаром на 100 л и водяным охлаждением.",
     "IGUI_AlembicDistilling_StationaryName": "Стационарный перегонный аппарат",
@@ -13,6 +14,8 @@
     "IGUI_AlembicDistilling_OperationFailed": "Не удалось выполнить действие: проверьте аппарат и содержимое инвентаря.",
     "IGUI_AlembicDistilling_BarrelRequirements": "Разожгите топку, загрузите топливо минимум на 30 минут, залейте не менее 100 мл разрешённого чистого алкоголя в резервуар на 100 л и выберите приёмник с достаточным свободным объёмом.",
     "IGUI_AlembicDistilling_Start": "Начать перегонку",
+    "IGUI_AlembicDistilling_StartMedical": "Перегнать водку в медицинский спирт",
+    "IGUI_AlembicDistilling_MedicalRequirements": "Требуются чистая водка и кулинария не ниже 5. Приёмник должен быть пустым или содержать медицинский спирт.",
     "IGUI_AlembicDistilling_Distilling": "Перегонка",
     "IGUI_AlembicDistilling_Fuel": "Топливо",
     "IGUI_AlembicDistilling_FuelAmount": "Количество топлива: %1 (%2)",

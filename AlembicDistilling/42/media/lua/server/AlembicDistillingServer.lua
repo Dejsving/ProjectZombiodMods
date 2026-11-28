@@ -48,7 +48,7 @@ local function onClientCommand(module, command, character, args)
     if command == "addCoolingWater" then
         success = AlembicDistilling.addCoolingWater(station, receiver)
     else
-        success = AlembicDistilling.processStationaryDistillation(character, station, receiver)
+        success = AlembicDistilling.processStationaryDistillation(character, station, receiver, args.output)
     end
     if not success then
         rejectOperation(character)

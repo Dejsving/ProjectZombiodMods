@@ -41,6 +41,26 @@ module AlembicDistilling
         }
     }
 
+    craftRecipe DistillMedicalAlcoholInPortableAlembic
+    {
+        timedAction = Making,
+        time = 300,
+        AllowBatchCraft = false,
+        Tags = InHandCraft;Cooking;CanBeDoneInDark,
+        category = Cooking,
+        SkillRequired = Cooking:5,
+        OnTest = RecipeCodeOnTest.alembicDistillMedical,
+        OnCreate = RecipeCodeOnCreate.alembicDistillMedical,
+        Tooltip = Tooltip_AlembicDistilling_MedicalDistill,
+        inputs
+        {
+            item 1 [AlembicDistilling.Alembic_Portable] mode:keep flags[ItemIsFluid;NotEmpty],
+        }
+        outputs
+        {
+        }
+    }
+
     craftRecipe MakeStationaryBucketAlembic
     {
         timedAction = Making,
@@ -48,7 +68,7 @@ module AlembicDistilling
         AllowBatchCraft = false,
         Tags = InHandCraft;Welding;CanBeDoneInDark,
         category = Welding,
-        SkillRequired = MetalWelding:4,
+        SkillRequired = MetalWelding:5,
         xpAward = MetalWelding:50,
         Tooltip = Tooltip_AlembicDistilling_StationaryBuild,
         inputs
@@ -73,7 +93,7 @@ module AlembicDistilling
         AllowBatchCraft = false,
         Tags = InHandCraft;Welding;CanBeDoneInDark,
         category = Welding,
-        SkillRequired = MetalWelding:4,
+        SkillRequired = MetalWelding:7,
         xpAward = MetalWelding:50,
         Tooltip = Tooltip_AlembicDistilling_BarrelBuild,
         inputs

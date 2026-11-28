@@ -1,6 +1,7 @@
 {
     "MakeCopperPortableAlembic": "Собрать переносной перегонный аппарат",
     "DistillInCopperPortableAlembic": "Перегнать в переносном перегонном аппарате",
+    "DistillMedicalAlcoholInPortableAlembic": "Перегнать водку в медицинский спирт",
     "AlembicDistilling.Alembic_Stationary_Bucket": "Построить стационарный перегонный аппарат",
     "Alembic_Stationary_Bucket": "Стационарный перегонный аппарат",
     "MakeStationaryBucketAlembic": "Собрать стационарный перегонный аппарат",

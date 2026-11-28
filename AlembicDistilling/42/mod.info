@@ -1,9 +1,9 @@
 name=Alembic Distilling
 id=AlembicDistilling
-description=Build portable and stationary distillation apparatuses and distill vanilla alcoholic drinks into 40 percent vodka.
+description=Build distillation apparatuses to produce vodka and medical alcohol.
 modversion=0.2.0
 versionMin=42.22.2
-pack=alembic_tier3
-tiledef=alembic_tier3 511
-pack=alembic_tier4
-tiledef=alembic_tier4 512
+pack=Alembic_Bucket
+tiledef=Alembic_Bucket 513
+pack=Alembic_Barrel
+tiledef=Alembic_Barrel 514

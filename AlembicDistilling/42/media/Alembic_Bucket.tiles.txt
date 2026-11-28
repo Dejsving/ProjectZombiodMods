@@ -1,11 +1,11 @@
 version = 1
 tileset
 {
-    file = alembic_tier3
+    file = Alembic_Bucket
     size = 4,1
     id = 511
 
-    // alembic_tier3_0 (from e.png)
+    // Alembic_Bucket_0 (from e.png)
     tile
     {
         xy = 0,0
@@ -29,7 +29,7 @@ tileset
         solidtrans =
     }
 
-    // alembic_tier3_1 (from n.png)
+    // Alembic_Bucket_1 (from n.png)
     tile
     {
         xy = 1,0
@@ -53,7 +53,7 @@ tileset
         solidtrans =
     }
 
-    // alembic_tier3_2 (from s.png)
+    // Alembic_Bucket_2 (from s.png)
     tile
     {
         xy = 2,0
@@ -77,7 +77,7 @@ tileset
         solidtrans =
     }
 
-    // alembic_tier3_3 (from w.png)
+    // Alembic_Bucket_3 (from w.png)
     tile
     {
         xy = 3,0

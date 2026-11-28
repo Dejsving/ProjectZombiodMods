@@ -1,11 +1,11 @@
 version = 1
 tileset
 {
-    file = alembic_tier4
+    file = Alembic_Barrel
     size = 4,1
     id = 512
 
-    // alembic_tier4_0 (from e.png)
+    // Alembic_Barrel_0 (from e.png)
     tile
     {
         xy = 0,0
@@ -29,7 +29,7 @@ tileset
         solidtrans =
     }
 
-    // alembic_tier4_1 (from n.png)
+    // Alembic_Barrel_1 (from n.png)
     tile
     {
         xy = 1,0
@@ -53,7 +53,7 @@ tileset
         solidtrans =
     }
 
-    // alembic_tier4_2 (from s.png)
+    // Alembic_Barrel_2 (from s.png)
     tile
     {
         xy = 2,0
@@ -77,7 +77,7 @@ tileset
         solidtrans =
     }
 
-    // alembic_tier4_3 (from w.png)
+    // Alembic_Barrel_3 (from w.png)
     tile
     {
         xy = 3,0

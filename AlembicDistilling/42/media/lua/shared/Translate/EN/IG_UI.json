@@ -1,5 +1,6 @@
 {
     "Tooltip_AlembicDistilling_Distill": "The apparatus must be very hot and contain at least 100 ml of one supported alcoholic drink. The resulting 40% vodka remains in the apparatus. Yield depends on Cooking level; Cooking XP is awarded for the amount distilled.",
+    "Tooltip_AlembicDistilling_MedicalDistill": "Heat the apparatus with at least 100 ml of pure vodka. Requires Cooking 5. The resulting rubbing alcohol stays in the apparatus; yield and XP depend on the amount of vodka.",
     "Tooltip_AlembicDistilling_StationaryBuild": "A stationary fire-heated distillery with a 10 litre working tank. Fuel and alcohol are loaded through separate interfaces.",
     "Tooltip_AlembicDistilling_BarrelBuild": "A barrel distillery with a 100 litre working tank and water cooling.",
     "IGUI_AlembicDistilling_StationaryName": "Stationary Bucket Distillery",
@@ -13,6 +14,8 @@
     "IGUI_AlembicDistilling_OperationFailed": "The action failed: check the apparatus and your inventory.",
     "IGUI_AlembicDistilling_BarrelRequirements": "Light the firebox, add fuel for at least 30 minutes, fill the 100 litre tank with at least 100 ml of a supported pure alcohol, and select a receiver with enough free space.",
     "IGUI_AlembicDistilling_Start": "Start Distillation",
+    "IGUI_AlembicDistilling_StartMedical": "Distill Vodka into Rubbing Alcohol",
+    "IGUI_AlembicDistilling_MedicalRequirements": "Requires pure vodka and Cooking 5 or higher. The receiver must be empty or contain rubbing alcohol.",
     "IGUI_AlembicDistilling_Distilling": "Distilling",
     "IGUI_AlembicDistilling_Fuel": "Fuel",
     "IGUI_AlembicDistilling_FuelAmount": "Fuel amount: %1 (%2)",

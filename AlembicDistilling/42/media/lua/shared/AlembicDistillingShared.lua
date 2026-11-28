@@ -28,16 +28,16 @@ local coolingPerLitre = 0.5
 local cookingXpPerLitre = 2
 local alembicType = "AlembicDistilling.Alembic_Portable"
 local stationarySprites = {
-    alembic_tier3_0 = true,
-    alembic_tier3_1 = true,
-    alembic_tier3_2 = true,
-    alembic_tier3_3 = true,
+    Alembic_Bucket_0 = true,
+    Alembic_Bucket_1 = true,
+    Alembic_Bucket_2 = true,
+    Alembic_Bucket_3 = true,
 }
 local barrelSprites = {
-    alembic_tier4_0 = true,
-    alembic_tier4_1 = true,
-    alembic_tier4_2 = true,
-    alembic_tier4_3 = true,
+    Alembic_Barrel_0 = true,
+    Alembic_Barrel_1 = true,
+    Alembic_Barrel_2 = true,
+    Alembic_Barrel_3 = true,
 }
 
 AlembicDistilling = AlembicDistilling or {}
@@ -85,6 +85,30 @@ function AlembicDistilling.getVodkaAmount(container, character)
 
     local alcoholStrength = fluid:getProperties():getAlcohol()
     return container:getAmount() * alcoholStrength * getDistillationEfficiency(character) / targetAlcohol
+end
+
+--- Рассчитывает выход медицинского спирта из чистой водки при навыке Cooking не ниже 5.
+function AlembicDistilling.getMedicalAlcoholAmount(container, character)
+    if not character or character:getPerkLevel(Perks.Cooking) < 5
+            or not hasMinimumBatchAmount(container) then
+        return 0
+    end
+    local fluid = getAllowedFluid(container)
+    if not fluid or fluid:getFluidTypeString() ~= "Vodka" then
+        return 0
+    end
+    local level = math.min(10, character:getPerkLevel(Perks.Cooking))
+    return container:getAmount() * 0.40 * (0.60 + level * 0.02)
+end
+
+--- Возвращает выход выбранного продукта и отклоняет неизвестные варианты.
+function AlembicDistilling.getOutputAmount(container, character, output)
+    if output == "Vodka" then
+        return AlembicDistilling.getVodkaAmount(container, character)
+    elseif output == "RubbingAlcohol" then
+        return AlembicDistilling.getMedicalAlcoholAmount(container, character)
+    end
+    return 0
 end
 
 --- Возвращает true, если контейнер установленного предмета принадлежит стационарному кубу.
@@ -160,10 +184,11 @@ function AlembicDistilling.getCoolingCapacity()
     return coolingCapacity
 end
 
---- Возвращает true, если предмет подходит для приёма рассчитанного объёма водки.
-function AlembicDistilling.isValidReceiver(item, vodkaAmount)
+--- Проверяет, подходит ли предмет для приёма выбранного продукта.
+function AlembicDistilling.isValidReceiver(item, amount, output)
+    output = output or "Vodka"
     local container = item and item:getFluidContainer()
-    if not container or container:getFreeCapacity() + 0.0001 < vodkaAmount then
+    if not container or container:getFreeCapacity() + 0.0001 < amount then
         return false
     end
 
@@ -173,11 +198,12 @@ function AlembicDistilling.isValidReceiver(item, vodkaAmount)
 
     local primaryFluid = container:getPrimaryFluid()
     return container:isPureFluid(primaryFluid)
-        and primaryFluid:getFluidTypeString() == "Vodka"
+        and primaryFluid:getFluidTypeString() == output
 end
 
 --- Проверяет готовность стационарного куба, топлива и сырья к перегонке.
-function AlembicDistilling.canStartStationaryDistillation(object, character)
+function AlembicDistilling.canStartStationaryDistillation(object, character, output)
+    output = output or "Vodka"
     if not AlembicDistilling.isStationaryDistillery(object)
             or not object:isLit()
             or object:getFuelAmount() < minimumStationFuel then
@@ -187,21 +213,22 @@ function AlembicDistilling.canStartStationaryDistillation(object, character)
     local container = object:getFluidContainer()
     return hasMinimumBatchAmount(container)
         and getAllowedFluid(container) ~= nil
-        and AlembicDistilling.getVodkaAmount(container, character) > 0
+        and AlembicDistilling.getOutputAmount(container, character, output) > 0
         and (not AlembicDistilling.isBarrelDistillery(object)
             or AlembicDistilling.getCoolingWater(object) >= AlembicDistilling.getRequiredCoolingWater(object))
 end
 
 --- Выполняет перегонку из стационарного куба в выбранный контейнер.
-function AlembicDistilling.processStationaryDistillation(character, object, receiver)
-    if not character or not AlembicDistilling.canStartStationaryDistillation(object, character) then
+function AlembicDistilling.processStationaryDistillation(character, object, receiver, output)
+    output = output or "Vodka"
+    if not character or not AlembicDistilling.canStartStationaryDistillation(object, character, output) then
         return false
     end
 
     local sourceContainer = object:getFluidContainer()
     local sourceAmount = sourceContainer:getAmount()
-    local vodkaAmount = AlembicDistilling.getVodkaAmount(sourceContainer, character)
-    if not AlembicDistilling.isValidReceiver(receiver, vodkaAmount) then
+    local amount = AlembicDistilling.getOutputAmount(sourceContainer, character, output)
+    if not AlembicDistilling.isValidReceiver(receiver, amount, output) then
         return false
     end
 
@@ -211,11 +238,45 @@ function AlembicDistilling.processStationaryDistillation(character, object, rece
         object:transmitModData()
     end
     sourceContainer:Empty()
-    receiver:getFluidContainer():addFluid(Fluid.Get("Vodka"), vodkaAmount)
+    receiver:getFluidContainer():addFluid(Fluid.Get(output), amount)
     object:sync()
     receiver:syncItemFields()
     addXp(character, Perks.Cooking, getCookingXp(sourceAmount))
     return true
+end
+
+--- Проверяет переносной аппарат для перегонки чистой водки в медицинский спирт.
+function RecipeCodeOnTest.alembicDistillMedical(item, character)
+    if not item or item:getFullType() ~= alembicType then
+        return true
+    end
+    return item:getItemHeat() > minimumHeat
+        and AlembicDistilling.getMedicalAlcoholAmount(item:getFluidContainer(), character) > 0
+end
+
+--- Перегоняет водку в переносном аппарате в медицинский спирт и начисляет опыт.
+function RecipeCodeOnCreate.alembicDistillMedical(recipeData, character)
+    local items = recipeData:getAllKeepInputItems()
+    local alembic = items and items:size() > 0 and items:get(0)
+    if not alembic or alembic:getFullType() ~= alembicType or alembic:getItemHeat() <= minimumHeat then
+        if character then
+            character:Say(getText("IGUI_AlembicDistilling_OperationFailed"))
+        end
+        return
+    end
+    local container = alembic:getFluidContainer()
+    local amount = AlembicDistilling.getMedicalAlcoholAmount(container, character)
+    if amount <= 0 then
+        if character then
+            character:Say(getText("IGUI_AlembicDistilling_OperationFailed"))
+        end
+        return
+    end
+    local sourceAmount = container:getAmount()
+    container:Empty()
+    container:addFluid(Fluid.Get("RubbingAlcohol"), amount)
+    alembic:sendSyncEntity(nil)
+    addXp(character, Perks.Cooking, getCookingXp(sourceAmount))
 end
 
 --- Проверяет, можно ли перегнать содержимое выбранного нагретого аламбика.
