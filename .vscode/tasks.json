@@ -1,0 +1,44 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Копировать ID модов в буфер обмена",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": [
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}\\.vscode\\copy-mod-ids.ps1"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Обновить моды для игры",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": [
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}\\.vscode\\sync-mods.ps1"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Обновить моды в Яндекс.Диске и создать архив",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": [
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}\\.vscode\\publish-yandex-mods.ps1"
+            ],
+            "problemMatcher": []
+        }
+    ]
+}
