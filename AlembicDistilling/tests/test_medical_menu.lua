@@ -14,7 +14,9 @@ Events = setmetatable({}, { __index = function(self, name)
     return event
 end })
 package.preload["TimedActions/ISBaseTimedAction"] = function() end
-package.preload["AlembicCoolingMenu"] = function() return { addOption = function() end } end
+package.preload["AlembicCoolingMenu"] = function()
+    return { addOption = function(menu) menu:addOption("cooling") end }
+end
 ISBaseTimedAction = {
     derive = function(self) return setmetatable({}, { __index = self }) end,
     new = function(self, character) return setmetatable({ character = character }, { __index = self }) end,
@@ -103,12 +105,14 @@ local player = {
 function getSpecificPlayer() return player end
 local station = {
     kind = "IsoFireplace",
-    getMasterObject = function(self) return self end,
-    getSprite = function() return { getName = function() return "Alembic_Bucket_0" end } end,
+    sprite = "Alembic_Bucket_0",
+    getMasterObject = function() return nil end,
+    getSprite = function(self) return { getName = function() return self.sprite end } end,
     getFluidContainer = function() return source end,
     getModData = function() return {} end,
     getTileName = function() end,
     getName = function() end,
+    setName = function(self, name) self.name = name end,
     getFluidUiName = function() end,
     isLit = function() return true end,
     isSmouldering = function() return false end,
@@ -134,28 +138,67 @@ dofile("AlembicDistilling\\42\\media\\lua\\shared\\AlembicDistillingShared.lua")
 dofile("AlembicDistilling\\42\\media\\lua\\client\\AlembicDistillingClient.lua")
 dofile("AlembicDistilling\\42\\media\\lua\\server\\AlembicDistillingServer.lua")
 
---- Возвращает пункт перегонки медицинского спирта для текущего состояния.
+--- Возвращает общий пункт перегонки для текущего состояния.
 local function medicalOption()
     local context = menu()
     callbacks.OnFillWorldObjectContextMenu(0, context, { station })
-    return context.options[1].submenu:getOptionFromName("IGUI_AlembicDistilling_StartMedical")
+    assert(context.options[1].name == "IGUI_AlembicDistilling_StationaryName")
+    local submenu = context.options[1].submenu
+    local count = 0
+    for _, entry in ipairs(submenu.options) do
+        if entry.name == "IGUI_AlembicDistilling_Start" then count = count + 1 end
+        assert(entry.name ~= "IGUI_AlembicDistilling_StartMedical")
+    end
+    assert(count == 1)
+    return submenu:getOptionFromName("IGUI_AlembicDistilling_Start")
 end
 player.level = 4
-assert(medicalOption().notAvailable)
+local disabled = medicalOption()
+assert(disabled.notAvailable)
+assert(disabled.toolTip.description:find("IGUI_AlembicDistilling_ResultMedical", 1, true))
+assert(disabled.toolTip.description:find("IGUI_AlembicDistilling_MedicalRequirements", 1, true))
 player.level = 5
 local option = medicalOption()
 assert(not option.notAvailable and option.submenu and #option.submenu.options == 1)
+assert(option.toolTip.description == "IGUI_AlembicDistilling_ResultMedical")
 local choose = option.submenu.options[1]
 choose.callback(choose.target, table.unpack(choose.args))
 assert(queued and queued.output == "RubbingAlcohol" and queued:isValid())
 queued:perform()
 assert(command.module == "AlembicDistilling" and command.action == "distillStation")
 assert(command.args.output == "RubbingAlcohol")
+command.args.output = "Vodka"
+callbacks.OnClientCommand(command.module, command.action, player, command.args)
+assert(rejected == 1 and source.amount == 1)
+command.args.output = "RubbingAlcohol"
 player.level = 4
 callbacks.OnClientCommand(command.module, command.action, player, command.args)
-assert(rejected == 1 and source.amount == 1 and destination.amount == 0)
+assert(rejected == 2 and source.amount == 1 and destination.amount == 0)
 player.level = 5
 callbacks.OnClientCommand(command.module, command.action, player, command.args)
 assert(source.amount == 0 and destination.name == "RubbingAlcohol")
 assert(math.abs(destination.amount - 0.28) < 0.000001)
+source.name, source.amount = "Wine", 1
+destination.amount, destination.name = 0, "Vodka"
+player.level = 0
+local vodkaOption = medicalOption()
+assert(not vodkaOption.notAvailable and vodkaOption.toolTip.description == "IGUI_AlembicDistilling_ResultVodka")
+local vodkaChoice = vodkaOption.submenu.options[1]
+vodkaChoice.callback(vodkaChoice.target, table.unpack(vodkaChoice.args))
+assert(queued.output == "Vodka" and queued:isValid())
+source.name = "Vodka"
+assert(not queued:isValid())
+
+local barrel = setmetatable({ sprite = "Alembic_Barrel_0" }, { __index = station })
+assert(AlembicDistilling.isStationaryDistillery(barrel))
+assert(AlembicDistilling.isBarrelDistillery(barrel))
+callbacks.OnPreFillWorldObjectContextMenu(0, menu(), { barrel })
+assert(barrel.name == "IGUI_AlembicDistilling_BarrelName")
+local combined = menu()
+callbacks.OnFillWorldObjectContextMenu(0, combined, { barrel, station, barrel })
+assert(#combined.options == 2)
+assert(combined.options[1].name == "IGUI_AlembicDistilling_BarrelName")
+assert(combined.options[2].name == "IGUI_AlembicDistilling_StationaryName")
+assert(combined.options[1].submenu:getOptionFromName("cooling"))
+assert(not combined.options[2].submenu:getOptionFromName("cooling"))
 print("medical menu and server validation tests passed")

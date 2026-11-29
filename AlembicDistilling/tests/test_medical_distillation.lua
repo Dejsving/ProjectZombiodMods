@@ -66,6 +66,9 @@ end
 
 local p = player(5)
 local vodka = tank(100, 1, "Vodka")
+assert(AlembicDistilling.getDistillationOutput(vodka) == "RubbingAlcohol")
+assert(AlembicDistilling.getDistillationOutput(tank(1, 1, "Wine")) == "Vodka")
+assert(AlembicDistilling.getDistillationOutput(tank(1, 1, "Vodka", false)) == "Vodka")
 close(AlembicDistilling.getMedicalAlcoholAmount(vodka, p), 0.28)
 close(AlembicDistilling.getMedicalAlcoholAmount(vodka, player(10)), 0.32)
 assert(AlembicDistilling.getMedicalAlcoholAmount(vodka, player(4)) == 0)

@@ -7,7 +7,7 @@ local function repairStationSprite(object)
         return
     end
 
-    object = object:getMasterObject()
+    object = object:getMasterObject() or object
     if not AlembicDistilling.isStationaryDistillery(object) then
         return
     end
@@ -27,7 +27,7 @@ end
 local function onPreFillWorldObjectContextMenu(playerNumber, context, worldObjects)
     for _, object in ipairs(worldObjects) do
         repairStationSprite(object)
-        local master = object:getMasterObject()
+        local master = object:getMasterObject() or object
         if AlembicDistilling.isStationaryDistillery(master) then
             context.dontShowLiquidOption = true
         end
@@ -63,15 +63,17 @@ local function onPlayerMove(player)
     end
 end
 
---- Возвращает стационарный перегонный аппарат среди выбранных мировых объектов.
-local function getStation(worldObjects)
+--- Собирает без повторов аппараты среди выбранных мировых объектов.
+local function getStations(worldObjects)
+    local stations, seen = {}, {}
     for _, object in ipairs(worldObjects) do
-        object = object:getMasterObject()
-        if AlembicDistilling.isStationaryDistillery(object) then
-            return object
+        object = object:getMasterObject() or object
+        if not seen[object] and AlembicDistilling.isStationaryDistillery(object) then
+            seen[object] = true
+            table.insert(stations, object)
         end
     end
-    return nil
+    return stations
 end
 
 --- Собирает подходящие приёмники дистиллята из всего инвентаря персонажа.
@@ -177,16 +179,18 @@ end
 local function addDistillationOption(menu, worldObjects, playerNumber, station, character, output, barrel)
     local amount = AlembicDistilling.getOutputAmount(station:getFluidContainer(), character, output)
     local receivers = getReceivers(character, amount, output)
-    local labelKey = output == "Vodka" and "IGUI_AlembicDistilling_Start"
-        or "IGUI_AlembicDistilling_StartMedical"
-    local option = menu:addOption(getText(labelKey))
+    local option = menu:addOption(getText("IGUI_AlembicDistilling_Start"))
+    local tooltip = ISWorldObjectContextMenu.addToolTip()
+    local resultKey = output == "Vodka" and "IGUI_AlembicDistilling_ResultVodka"
+        or "IGUI_AlembicDistilling_ResultMedical"
+    tooltip.description = getText(resultKey)
+    option.toolTip = tooltip
     if not AlembicDistilling.canStartStationaryDistillation(station, character, output)
             or receivers:size() == 0 then
         option.notAvailable = true
-        local tooltip = ISWorldObjectContextMenu.addToolTip()
         local requirementsKey = barrel and "IGUI_AlembicDistilling_BarrelRequirements"
             or "IGUI_AlembicDistilling_StationaryRequirements"
-        tooltip.description = getText(requirementsKey)
+        tooltip.description = tooltip.description .. " <LINE> " .. getText(requirementsKey)
         if output == "RubbingAlcohol" then
             tooltip.description = tooltip.description .. " <LINE> "
                 .. getText("IGUI_AlembicDistilling_MedicalRequirements")
@@ -196,7 +200,6 @@ local function addDistillationOption(menu, worldObjects, playerNumber, station, 
             tooltip.description = tooltip.description .. " <LINE> "
                 .. getText("IGUI_AlembicDistilling_CoolingRequired", string.format("%.3f", required))
         end
-        option.toolTip = tooltip
         return
     end
     local receiverMenu = ISContextMenu:getNew(menu)
@@ -335,21 +338,10 @@ local function addDebugFluidOption(menu, station)
     end
 end
 
---- Собирает единое меню топлива, жидкости и перегонки стационарного аппарата.
-local function fillStationContextMenu(playerNumber, context, worldObjects)
-    local station = getStation(worldObjects)
-    if not station then
-        return
-    end
-
+--- Собирает меню топлива, жидкости и перегонки для одного аппарата.
+local function addStationMenu(playerNumber, context, worldObjects, station)
     local character = getSpecificPlayer(playerNumber)
     local fluidContainer = station:getFluidContainer()
-    for _, object in ipairs(worldObjects) do
-        local master = object:getMasterObject()
-        if AlembicDistilling.isStationaryDistillery(master) then
-            removeDefaultStationMenus(context, master)
-        end
-    end
     local barrel = AlembicDistilling.isBarrelDistillery(station)
     local nameKey = barrel and "IGUI_AlembicDistilling_BarrelName" or "IGUI_AlembicDistilling_StationaryName"
     local rootOption = context:addOption(getText(nameKey))
@@ -369,8 +361,19 @@ local function fillStationContextMenu(playerNumber, context, worldObjects)
     addDebugFluidOption(liquidMenu, station)
     addFluidFromItemOption(liquidMenu, worldObjects, character, station)
 
-    addDistillationOption(menu, worldObjects, playerNumber, station, character, "Vodka", barrel)
-    addDistillationOption(menu, worldObjects, playerNumber, station, character, "RubbingAlcohol", barrel)
+    local output = AlembicDistilling.getDistillationOutput(fluidContainer)
+    addDistillationOption(menu, worldObjects, playerNumber, station, character, output, barrel)
+end
+
+--- Заменяет стандартные пункты отдельных аппаратов их собственными меню.
+local function fillStationContextMenu(playerNumber, context, worldObjects)
+    local stations = getStations(worldObjects)
+    for _, station in ipairs(stations) do
+        removeDefaultStationMenus(context, station)
+    end
+    for _, station in ipairs(stations) do
+        addStationMenu(playerNumber, context, worldObjects, station)
+    end
 end
 
 --- Сообщает персонажу об отклонённой сервером операции.

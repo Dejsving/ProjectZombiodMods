@@ -77,6 +77,31 @@ local function startCoolingFill(player, station, item)
     end
 end
 
+--- Ставит в очередь заливку из доступных контейнеров до заполнения охладителя.
+local function startCoolingFillAll(player, station, sources)
+    if not luautils.walkAdjObject(player, station, true) then
+        return
+    end
+    local remaining = AlembicDistilling.getCoolingCapacity() - AlembicDistilling.getCoolingWater(station)
+    local queued = false
+    local inventory = player:getInventory()
+    for _, source in ipairs(sources) do
+        if remaining <= 0 then
+            break
+        end
+        local item = inventory:getItemWithIDRecursiv(source:getID())
+        if item and AlembicDistilling.isCoolingWaterSource(item) then
+            ISInventoryPaneContextMenu.transferIfNeeded(player, item)
+            ISTimedActionQueue.add(coolingAction:new(player, station, item))
+            remaining = remaining - item:getFluidContainer():getAmount()
+            queued = true
+        end
+    end
+    if not queued then
+        player:Say(getText("IGUI_AlembicDistilling_OperationFailed"))
+    end
+end
+
 --- Добавляет уровень охлаждающей воды и выбор доступного контейнера.
 function coolingMenu.addOption(menu, player, station)
     local option = menu:addOption(getText("IGUI_AlembicDistilling_CoolingLevel",
@@ -90,6 +115,12 @@ function coolingMenu.addOption(menu, player, station)
     elseif sources:size() == 0 then
         sourceMenu:addOption(getText("IGUI_AlembicDistilling_NoCoolingSource")).notAvailable = true
     else
+        local allSources = {}
+        for index = 0, sources:size() - 1 do
+            table.insert(allSources, sources:get(index))
+        end
+        sourceMenu:addOption(getText("IGUI_AlembicDistilling_AddCoolingAll"),
+            player, startCoolingFillAll, station, allSources)
         for index = 0, sources:size() - 1 do
             local item = sources:get(index)
             local label = getText("IGUI_AlembicDistilling_AddCoolingFrom", item:getDisplayName(),
