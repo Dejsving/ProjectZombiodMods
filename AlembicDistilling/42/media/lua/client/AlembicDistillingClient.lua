@@ -15,7 +15,9 @@ local function repairStationSprite(object)
     local sprite = object:getSprite()
     local spriteName = sprite and sprite:getName()
     if not spriteName then
-        object:setSprite(getSprite("Alembic_Bucket_0"))
+        local fallback = AlembicDistilling.isBarrelDistillery(object)
+            and "Alembic_Barrel_0" or "Alembic_Bucket_0"
+        object:setSprite(getSprite(fallback))
     end
 
     local nameKey = AlembicDistilling.isBarrelDistillery(object)
@@ -30,6 +32,17 @@ local function onPreFillWorldObjectContextMenu(playerNumber, context, worldObjec
         local master = object:getMasterObject() or object
         if AlembicDistilling.isStationaryDistillery(master) then
             context.dontShowLiquidOption = true
+        end
+    end
+    local fetch = ISWorldObjectContextMenu.fetchVars
+    local fluidObjects = fetch and fetch.fluidcontainer
+    if fluidObjects then
+        for index = #fluidObjects, 1, -1 do
+            local object = fluidObjects[index]
+            local master = object:getMasterObject() or object
+            if AlembicDistilling.isStationaryDistillery(master) then
+                table.remove(fluidObjects, index)
+            end
         end
     end
 end
@@ -76,31 +89,16 @@ local function getStations(worldObjects)
     return stations
 end
 
---- Собирает подходящие приёмники дистиллята из всего инвентаря персонажа.
-local function getReceivers(character, amount, output)
-    return character:getInventory():getAllEvalRecurse(function(item)
-        return AlembicDistilling.isValidReceiver(item, amount, output)
-    end, ArrayList.new())
-end
-
 --- Создаёт контролируемое сервером действие перегонки в стационарном кубе.
 local stationaryDistillAction = ISBaseTimedAction:derive("ISAlembicDistillation")
 
---- Проверяет сохранность куба, нагрева, сырья и приёмника во время действия.
+--- Проверяет сохранность куба, нагрева и сырья во время действия.
 function stationaryDistillAction:isValid()
     if self.station:getObjectIndex() == -1 or not self.station:isLit() then
         return false
     end
 
-    if isClient() then
-        self.receiver = self.character:getInventory():getItemWithIDRecursiv(self.receiverId)
-    end
-
-    local amount = AlembicDistilling.getOutputAmount(self.station:getFluidContainer(), self.character, self.output)
     return AlembicDistilling.canStartStationaryDistillation(self.station, self.character, self.output)
-        and amount > 0
-        and self.receiver ~= nil
-        and AlembicDistilling.isValidReceiver(self.receiver, amount, self.output)
 end
 
 --- Разворачивает персонажа к аппарату перед началом перегонки.
@@ -109,31 +107,19 @@ function stationaryDistillAction:waitToStart()
     return self.character:shouldBeTurning()
 end
 
---- Поддерживает анимацию и индикатор прогресса на выбранном приёмнике.
+--- Разворачивает персонажа к аппарату во время перегонки.
 function stationaryDistillAction:update()
     self.character:faceThisObject(self.station)
-    self.receiver:setJobDelta(self:getJobDelta())
 end
 
 --- Запускает визуальное действие персонажа у топки стационарного куба.
 function stationaryDistillAction:start()
-    self.receiver:setJobType(getText("IGUI_AlembicDistilling_Distilling"))
-    self.receiver:setJobDelta(0)
     self:setActionAnim("Loot")
     self.character:SetVariable("LootPosition", "Low")
 end
 
---- Сбрасывает индикатор прогресса при отмене действия.
-function stationaryDistillAction:stop()
-    if self.receiver then
-        self.receiver:setJobDelta(0)
-    end
-    ISBaseTimedAction.stop(self)
-end
-
 --- Передаёт завершение перегонки серверу либо выполняет его в одиночной игре.
 function stationaryDistillAction:perform()
-    self.receiver:setJobDelta(0)
     if isClient() then
         sendClientCommandV(
             self.character,
@@ -143,72 +129,70 @@ function stationaryDistillAction:perform()
             "y", self.station:getY(),
             "z", self.station:getZ(),
             "index", self.station:getObjectIndex(),
-            "receiverId", self.receiverId,
             "output", self.output
         )
     else
-        if not AlembicDistilling.processStationaryDistillation(self.character, self.station, self.receiver, self.output) then
+        if not AlembicDistilling.processStationaryDistillation(self.character, self.station, self.output) then
             self.character:Say(getText("IGUI_AlembicDistilling_OperationFailed"))
         end
     end
     ISBaseTimedAction.perform(self)
 end
 
---- Создаёт действие перегонки для стационарного аппарата и выбранного приёмника.
-function stationaryDistillAction:new(character, station, receiver, output)
+--- Создаёт действие перегонки для стационарного аппарата.
+function stationaryDistillAction:new(character, station, output)
     local action = ISBaseTimedAction.new(self, character)
     action.station = station
-    action.receiver = receiver
-    action.receiverId = receiver:getID()
     action.output = output
     action.maxTime = character:isTimedActionInstant() and 1 or 600
     return action
 end
 
 --- Запускает действие перегонки, предварительно подойдя вплотную к стационарному кубу.
-local function startDistillation(worldObjects, playerNumber, station, receiver, output)
+local function startDistillation(worldObjects, playerNumber, station, output)
     local character = getSpecificPlayer(playerNumber)
     if not luautils.walkAdjObject(character, station, true) then
         return
     end
 
-    ISTimedActionQueue.add(stationaryDistillAction:new(character, station, receiver, output))
+    ISTimedActionQueue.add(stationaryDistillAction:new(character, station, output))
 end
 
---- Добавляет выбор приёмника для выбранного продукта перегонки.
+--- Добавляет запуск перегонки с подсказками о невыполненных условиях.
 local function addDistillationOption(menu, worldObjects, playerNumber, station, character, output, barrel)
     local amount = AlembicDistilling.getOutputAmount(station:getFluidContainer(), character, output)
-    local receivers = getReceivers(character, amount, output)
-    local option = menu:addOption(getText("IGUI_AlembicDistilling_Start"))
+    local option = menu:addOption(getText("IGUI_AlembicDistilling_Start"), worldObjects,
+        startDistillation, playerNumber, station, output)
     local tooltip = ISWorldObjectContextMenu.addToolTip()
     local resultKey = output == "Vodka" and "IGUI_AlembicDistilling_ResultVodka"
         or "IGUI_AlembicDistilling_ResultMedical"
     tooltip.description = getText(resultKey)
     option.toolTip = tooltip
-    if not AlembicDistilling.canStartStationaryDistillation(station, character, output)
-            or receivers:size() == 0 then
+    if not AlembicDistilling.canStartStationaryDistillation(station, character, output) then
         option.notAvailable = true
         local requirementsKey = barrel and "IGUI_AlembicDistilling_BarrelRequirements"
             or "IGUI_AlembicDistilling_StationaryRequirements"
         tooltip.description = tooltip.description .. " <LINE> " .. getText(requirementsKey)
-        if output == "RubbingAlcohol" then
+        if not station:isLit() then
+            tooltip.description = tooltip.description .. " <LINE> " .. getText("IGUI_AlembicDistilling_FireRequired")
+        end
+        if not AlembicDistilling.hasEnoughStationFuel(station) then
+            tooltip.description = tooltip.description .. " <LINE> " .. getText("IGUI_AlembicDistilling_FuelRequired")
+        end
+        if output == "RubbingAlcohol" and character:getPerkLevel(Perks.Cooking) < 5 then
             tooltip.description = tooltip.description .. " <LINE> "
                 .. getText("IGUI_AlembicDistilling_MedicalRequirements")
+        elseif amount <= 0 then
+            tooltip.description = tooltip.description .. " <LINE> " .. getText("IGUI_AlembicDistilling_SourceRequired")
+        end
+        if amount > station:getFluidContainer():getCapacity() then
+            tooltip.description = tooltip.description .. " <LINE> " .. getText("IGUI_AlembicDistilling_OutputTooLarge")
         end
         local required = AlembicDistilling.getRequiredCoolingWater(station)
         if barrel and required > AlembicDistilling.getCoolingWater(station) then
             tooltip.description = tooltip.description .. " <LINE> "
                 .. getText("IGUI_AlembicDistilling_CoolingRequired", string.format("%.3f", required))
         end
-        return
-    end
-    local receiverMenu = ISContextMenu:getNew(menu)
-    menu:addSubMenu(option, receiverMenu)
-    for index = 0, receivers:size() - 1 do
-        local receiver = receivers:get(index)
-        local freeAmount = FluidUtil.getAmountFormatted(receiver:getFluidContainer():getFreeCapacity())
-        local label = receiver:getDisplayName() .. " (" .. freeAmount .. ")"
-        receiverMenu:addOption(label, worldObjects, startDistillation, playerNumber, station, receiver, output)
     end
 end
 

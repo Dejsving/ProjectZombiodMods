@@ -120,30 +120,43 @@ function AlembicDistilling.getOutputAmount(container, character, output)
     return 0
 end
 
---- Возвращает true, если контейнер установленного предмета принадлежит стационарному кубу.
-function AlembicDistilling.isStationaryDistillery(object)
+--- Определяет тип куба по спрайту или имени резервуара при повреждённом спрайте.
+local function getStationType(object)
     if not object or not instanceof(object, "IsoFireplace") then
-        return false
+        return nil
     end
 
     local fluidContainer = object:getFluidContainer()
     local sprite = object:getSprite()
     if not fluidContainer then
-        return false
+        return nil
     end
     local name = sprite and sprite:getName()
-    return stationarySprites[name] == true or barrelSprites[name] == true
-        or (not name and object:getModData().alembicDistillingStation == true
-            and math.abs(fluidContainer:getCapacity() - 10) < 0.001)
+    if barrelSprites[name] then
+        return "barrel"
+    elseif stationarySprites[name] then
+        return "bucket"
+    elseif not name then
+        local containerName = fluidContainer:getContainerName()
+        if containerName == "BarrelDistillationApparatus" then
+            return "barrel"
+        elseif containerName == "StationaryDistillationApparatus"
+                or (object:getModData().alembicDistillingStation == true
+                    and math.abs(fluidContainer:getCapacity() - 10) < 0.001) then
+            return "bucket"
+        end
+    end
+    return nil
 end
 
---- Определяет бочковой куб по зарегистрированному спрайту.
+--- Возвращает true, если объект является стационарным перегонным кубом.
+function AlembicDistilling.isStationaryDistillery(object)
+    return getStationType(object) ~= nil
+end
+
+--- Определяет бочковой куб, в том числе при повреждённом спрайте.
 function AlembicDistilling.isBarrelDistillery(object)
-    if not AlembicDistilling.isStationaryDistillery(object) then
-        return false
-    end
-    local sprite = object:getSprite()
-    return sprite ~= nil and barrelSprites[sprite:getName()] == true
+    return getStationType(object) == "barrel"
 end
 
 --- Возвращает количество воды во внутреннем охладителе бочкового куба.
@@ -193,43 +206,32 @@ function AlembicDistilling.getCoolingCapacity()
     return coolingCapacity
 end
 
---- Проверяет, подходит ли предмет для приёма выбранного продукта.
-function AlembicDistilling.isValidReceiver(item, amount, output)
-    output = output or "Vodka"
-    local container = item and item:getFluidContainer()
-    if not container or container:getFreeCapacity() + 0.0001 < amount then
-        return false
-    end
-
-    if container:isEmpty() then
-        return true
-    end
-
-    local primaryFluid = container:getPrimaryFluid()
-    return container:isPureFluid(primaryFluid)
-        and primaryFluid:getFluidTypeString() == output
+--- Проверяет запас топлива для одной стационарной перегонки.
+function AlembicDistilling.hasEnoughStationFuel(object)
+    return object:getFuelAmount() >= minimumStationFuel
 end
 
 --- Проверяет готовность стационарного куба, топлива и сырья к перегонке.
 function AlembicDistilling.canStartStationaryDistillation(object, character, output)
     if not AlembicDistilling.isStationaryDistillery(object)
             or not object:isLit()
-            or object:getFuelAmount() < minimumStationFuel then
+            or not AlembicDistilling.hasEnoughStationFuel(object) then
         return false
     end
 
     local container = object:getFluidContainer()
     output = output or AlembicDistilling.getDistillationOutput(container)
+    local amount = AlembicDistilling.getOutputAmount(container, character, output)
     return hasMinimumBatchAmount(container)
         and getAllowedFluid(container) ~= nil
         and output == AlembicDistilling.getDistillationOutput(container)
-        and AlembicDistilling.getOutputAmount(container, character, output) > 0
+        and amount > 0 and amount <= container:getCapacity()
         and (not AlembicDistilling.isBarrelDistillery(object)
             or AlembicDistilling.getCoolingWater(object) >= AlembicDistilling.getRequiredCoolingWater(object))
 end
 
---- Выполняет перегонку из стационарного куба в выбранный контейнер.
-function AlembicDistilling.processStationaryDistillation(character, object, receiver, output)
+--- Перегоняет содержимое стационарного куба, оставляя продукт в его резервуаре.
+function AlembicDistilling.processStationaryDistillation(character, object, output)
     if not character or not AlembicDistilling.canStartStationaryDistillation(object, character, output) then
         return false
     end
@@ -238,9 +240,6 @@ function AlembicDistilling.processStationaryDistillation(character, object, rece
     output = output or AlembicDistilling.getDistillationOutput(sourceContainer)
     local sourceAmount = sourceContainer:getAmount()
     local amount = AlembicDistilling.getOutputAmount(sourceContainer, character, output)
-    if not AlembicDistilling.isValidReceiver(receiver, amount, output) then
-        return false
-    end
 
     if AlembicDistilling.isBarrelDistillery(object) then
         object:getModData().alembicCoolingWater = math.max(0,
@@ -248,9 +247,9 @@ function AlembicDistilling.processStationaryDistillation(character, object, rece
         object:transmitModData()
     end
     sourceContainer:Empty()
-    receiver:getFluidContainer():addFluid(Fluid.Get(output), amount)
+    sourceContainer:addFluid(Fluid.Get(output), amount)
+    object:sendSyncEntity(nil)
     object:sync()
-    receiver:syncItemFields()
     addXp(character, Perks.Cooking, getCookingXp(sourceAmount))
     return true
 end

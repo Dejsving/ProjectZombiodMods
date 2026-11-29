@@ -18,7 +18,7 @@ local function tank(capacity, amount, name, pure)
     function container:getPrimaryFluid()
         return {
             getFluidTypeString = function() return self.name end,
-            getProperties = function() return { getAlcohol = function() return 0.4 end } end,
+            getProperties = function() return { getAlcohol = function() return self.strength or 0.4 end } end,
         }
     end
     function container:isPureFluid() return self.pure end
@@ -36,14 +36,6 @@ local function player(level)
     }
 end
 
---- Оборачивает контейнер в предмет-приёмник.
-local function item(container)
-    return {
-        getFluidContainer = function() return container end,
-        syncItemFields = function(self) self.synced = true end,
-    }
-end
-
 --- Создаёт имитацию стационарного аппарата.
 local function station(capacity, sprite, source)
     return {
@@ -56,6 +48,7 @@ local function station(capacity, sprite, source)
         getFuelAmount = function() return 30 end,
         transmitModData = function() end,
         sync = function() end,
+        sendSyncEntity = function(self) self.entitySynced = true end,
     }
 end
 
@@ -84,18 +77,32 @@ for _, spec in ipairs({
     local source = tank(spec[1], 1, "Vodka")
     local still = station(spec[1], spec[2], source)
     assert(AlembicDistilling.isStationaryDistillery(still))
-    local receiverTank = tank(1, 0, "RubbingAlcohol")
-    local receiver = item(receiverTank)
-    assert(not AlembicDistilling.processStationaryDistillation(player(4), still, receiver, "RubbingAlcohol"))
-    assert(not AlembicDistilling.processStationaryDistillation(p, still, item(tank(1, 0.1, "Vodka")), "RubbingAlcohol"))
-    assert(not AlembicDistilling.processStationaryDistillation(p, still, item(tank(1, 0.8, "RubbingAlcohol")), "RubbingAlcohol"))
+    assert(not AlembicDistilling.processStationaryDistillation(player(4), still, "RubbingAlcohol"))
+    assert(not AlembicDistilling.processStationaryDistillation(p, still, "Vodka"))
     assert(source.amount == 1)
-    assert(AlembicDistilling.processStationaryDistillation(p, still, receiver, "RubbingAlcohol"))
-    assert(source.amount == 0 and receiver.synced and receiverTank.name == "RubbingAlcohol")
-    close(receiverTank.amount, 0.28)
+    assert(AlembicDistilling.processStationaryDistillation(p, still, "RubbingAlcohol"))
+    assert(still.entitySynced and source.name == "RubbingAlcohol")
+    close(source.amount, 0.28)
     if spec[1] == 100 then close(still.data.alembicCoolingWater, 49.5) end
 end
 close(p.xp, 4)
+
+local largeBatch = tank(100, 100, "Wine")
+largeBatch.strength = 0.12
+local barrel = station(100, "Alembic_Barrel_0", largeBatch)
+local winePlayer = player(5)
+barrel.data.alembicCoolingWater = 49
+assert(not AlembicDistilling.processStationaryDistillation(winePlayer, barrel, "Vodka"))
+assert(largeBatch.name == "Wine" and largeBatch.amount == 100)
+barrel.data.alembicCoolingWater = 50
+largeBatch.strength = 1
+assert(not AlembicDistilling.processStationaryDistillation(winePlayer, barrel, "Vodka"))
+assert(largeBatch.name == "Wine" and largeBatch.amount == 100 and barrel.data.alembicCoolingWater == 50)
+largeBatch.strength = 0.12
+assert(AlembicDistilling.processStationaryDistillation(winePlayer, barrel, "Vodka"))
+assert(largeBatch.name == "Vodka" and barrel.entitySynced and barrel.data.alembicCoolingWater == 0)
+close(largeBatch.amount, 22.5)
+close(winePlayer.xp, 200)
 
 local portableTank = tank(1.5, 1, "Vodka")
 local portable = {

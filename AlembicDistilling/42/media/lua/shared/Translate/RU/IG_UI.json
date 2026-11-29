@@ -13,13 +13,17 @@
     "IGUI_AlembicDistilling_AddCoolingFrom": "Залить воду: %1 (%2 л)",
     "IGUI_AlembicDistilling_AddCoolingAll": "Добавить всю воду / сколько влезет",
     "IGUI_AlembicDistilling_OperationFailed": "Не удалось выполнить действие: проверьте аппарат и содержимое инвентаря.",
-    "IGUI_AlembicDistilling_BarrelRequirements": "Разожгите топку, загрузите топливо минимум на 30 минут, залейте не менее 100 мл разрешённого чистого алкоголя в резервуар на 100 л и выберите приёмник с достаточным свободным объёмом.",
+    "IGUI_AlembicDistilling_BarrelRequirements": "Разожгите топку, загрузите топливо минимум на 30 минут и залейте не менее 100 мл разрешённого чистого алкоголя в резервуар на 100 л.",
     "IGUI_AlembicDistilling_Start": "Начать перегонку",
-    "IGUI_AlembicDistilling_ResultVodka": "Результат перегонки: водка.",
-    "IGUI_AlembicDistilling_ResultMedical": "Результат перегонки: медицинский спирт.",
-    "IGUI_AlembicDistilling_MedicalRequirements": "Требуются чистая водка и кулинария не ниже 5. Приёмник должен быть пустым или содержать медицинский спирт.",
+    "IGUI_AlembicDistilling_ResultVodka": "Результат перегонки: водка остаётся в резервуаре аппарата.",
+    "IGUI_AlembicDistilling_ResultMedical": "Результат перегонки: медицинский спирт остаётся в резервуаре аппарата.",
+    "IGUI_AlembicDistilling_FireRequired": "Топка не разожжена.",
+    "IGUI_AlembicDistilling_FuelRequired": "Требуется топливо минимум на 30 минут.",
+    "IGUI_AlembicDistilling_SourceRequired": "Требуется не менее 100 мл одного разрешённого чистого алкогольного напитка.",
+    "IGUI_AlembicDistilling_OutputTooLarge": "Результат не поместится в резервуар аппарата. Уменьшите объём сырья.",
+    "IGUI_AlembicDistilling_MedicalRequirements": "Требуются чистая водка и кулинария не ниже 5.",
     "IGUI_AlembicDistilling_Distilling": "Перегонка",
     "IGUI_AlembicDistilling_Fuel": "Топливо",
     "IGUI_AlembicDistilling_FuelAmount": "Количество топлива: %1 (%2)",
-    "IGUI_AlembicDistilling_StationaryRequirements": "Разожгите топку, загрузите топливо минимум на 30 минут, залейте не менее 100 мл разрешённого чистого алкоголя в резервуар на 10 л и выберите приёмник с достаточным свободным объёмом."
+    "IGUI_AlembicDistilling_StationaryRequirements": "Разожгите топку, загрузите топливо минимум на 30 минут и залейте не менее 100 мл разрешённого чистого алкоголя в резервуар на 10 л."
 }

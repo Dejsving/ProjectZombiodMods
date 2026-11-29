@@ -13,13 +13,17 @@
     "IGUI_AlembicDistilling_AddCoolingFrom": "Add water: %1 (%2 L)",
     "IGUI_AlembicDistilling_AddCoolingAll": "Add all water / as much as fits",
     "IGUI_AlembicDistilling_OperationFailed": "The action failed: check the apparatus and your inventory.",
-    "IGUI_AlembicDistilling_BarrelRequirements": "Light the firebox, add fuel for at least 30 minutes, fill the 100 litre tank with at least 100 ml of a supported pure alcohol, and select a receiver with enough free space.",
+    "IGUI_AlembicDistilling_BarrelRequirements": "Light the firebox, add fuel for at least 30 minutes, and fill the 100 litre tank with at least 100 ml of a supported pure alcohol.",
     "IGUI_AlembicDistilling_Start": "Start Distillation",
-    "IGUI_AlembicDistilling_ResultVodka": "Distillation result: vodka.",
-    "IGUI_AlembicDistilling_ResultMedical": "Distillation result: rubbing alcohol.",
-    "IGUI_AlembicDistilling_MedicalRequirements": "Requires pure vodka and Cooking 5 or higher. The receiver must be empty or contain rubbing alcohol.",
+    "IGUI_AlembicDistilling_ResultVodka": "Distillation result: vodka remains in the apparatus tank.",
+    "IGUI_AlembicDistilling_ResultMedical": "Distillation result: rubbing alcohol remains in the apparatus tank.",
+    "IGUI_AlembicDistilling_FireRequired": "The firebox is not lit.",
+    "IGUI_AlembicDistilling_FuelRequired": "At least 30 minutes of fuel is required.",
+    "IGUI_AlembicDistilling_SourceRequired": "At least 100 ml of one supported pure alcoholic drink is required.",
+    "IGUI_AlembicDistilling_OutputTooLarge": "The result will not fit in the apparatus tank. Reduce the amount of input.",
+    "IGUI_AlembicDistilling_MedicalRequirements": "Requires pure vodka and Cooking 5 or higher.",
     "IGUI_AlembicDistilling_Distilling": "Distilling",
     "IGUI_AlembicDistilling_Fuel": "Fuel",
     "IGUI_AlembicDistilling_FuelAmount": "Fuel amount: %1 (%2)",
-    "IGUI_AlembicDistilling_StationaryRequirements": "Light the firebox, add fuel for at least 30 minutes, fill the 10 litre tank with at least 100 ml of a supported pure alcohol, and select a receiver with enough free space."
+    "IGUI_AlembicDistilling_StationaryRequirements": "Light the firebox, add fuel for at least 30 minutes, and fill the 10 litre tank with at least 100 ml of a supported pure alcohol."
 }

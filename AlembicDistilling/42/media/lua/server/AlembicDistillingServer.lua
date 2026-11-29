@@ -26,13 +26,12 @@ local function onClientCommand(module, command, character, args)
             or not character or not args
             or type(args.x) ~= "number" or type(args.y) ~= "number"
             or type(args.z) ~= "number" or type(args.index) ~= "number"
-            or type(args.receiverId) ~= "number" then
+            or (command == "addCoolingWater" and type(args.receiverId) ~= "number") then
         return
     end
 
     local station = findStation(args)
-    local receiver = character:getInventory():getItemWithIDRecursiv(args.receiverId)
-    if not station or not receiver then
+    if not station then
         rejectOperation(character)
         return
     end
@@ -46,9 +45,14 @@ local function onClientCommand(module, command, character, args)
 
     local success
     if command == "addCoolingWater" then
-        success = AlembicDistilling.addCoolingWater(station, receiver)
+        local source = character:getInventory():getItemWithIDRecursiv(args.receiverId)
+        if not source then
+            rejectOperation(character)
+            return
+        end
+        success = AlembicDistilling.addCoolingWater(station, source)
     else
-        success = AlembicDistilling.processStationaryDistillation(character, station, receiver, args.output)
+        success = AlembicDistilling.processStationaryDistillation(character, station, args.output)
     end
     if not success then
         rejectOperation(character)
