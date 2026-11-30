@@ -24,8 +24,8 @@ function Test-PathOverlap {
     return $Second.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)
 }
 
-# Проверяет, что ссылка каталога принадлежит Windows Cloud Files, а не ведёт в произвольное место.
-function Test-CloudPlaceholderDirectory {
+# Проверяет, что точка повторной обработки принадлежит Windows Cloud Files.
+function Test-CloudPlaceholder {
     param([string]$Path)
 
     $fsutil = Join-Path $env:SystemRoot 'System32\fsutil.exe'
@@ -66,7 +66,9 @@ if (-not (Test-Path -LiteralPath $robocopy -PathType Leaf)) {
 
 if (Test-Path -LiteralPath $archivePath) {
     $existingArchive = Get-Item -LiteralPath $archivePath -Force
-    if ($existingArchive.PSIsContainer -or ($existingArchive.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+    if ($existingArchive.PSIsContainer -or
+        (($existingArchive.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -and
+            -not (Test-CloudPlaceholder $archivePath))) {
         throw "Путь итогового архива занят не обычным файлом: $archivePath"
     }
 }
@@ -91,7 +93,7 @@ foreach ($mod in $mods) {
             throw "В каталоге назначения найден не каталог: $target"
         }
         if (($targetItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -and
-            -not (Test-CloudPlaceholderDirectory $target)) {
+            -not (Test-CloudPlaceholder $target)) {
             throw "Отказ от изменения неизвестной точки повторной обработки: $target"
         }
     }
@@ -102,9 +104,18 @@ $staging = Join-Path ([System.IO.Path]::GetTempPath()) ('.pz-yandex-mod-publish-
 $copies = Join-Path $staging 'copies'
 $temporaryArchive = Join-Path $staging 'ProjectZomboidMods.7z'
 $publishArchive = Join-Path $projectDirectory (".ProjectZomboidMods-$archiveId.tmp")
-$backupArchive = Join-Path $projectDirectory (".ProjectZomboidMods-$archiveId.bak")
+$backupDirectory = Join-Path $projectDirectory (".pz-yandex-mod-backup-$archiveId")
+$backupArchive = Join-Path $backupDirectory 'ProjectZomboidMods.7z'
+$backupMoved = $false
+$newPublished = $false
 
 try {
+    if (Test-Path -LiteralPath $archivePath) {
+        New-Item -ItemType Directory -Path $backupDirectory | Out-Null
+        Move-Item -LiteralPath $archivePath -Destination $backupArchive
+        $backupMoved = $true
+    }
+
     New-Item -ItemType Directory -Path $copies -Force | Out-Null
     foreach ($mod in $mods) {
         Copy-Item -LiteralPath $mod.FullName -Destination (Join-Path $copies $mod.Name) -Recurse
@@ -144,38 +155,40 @@ try {
         throw 'Размер скопированного архива не совпадает с исходным.'
     }
 
-    $hadArchive = Test-Path -LiteralPath $archivePath
-    if ($hadArchive) {
-        Move-Item -LiteralPath $archivePath -Destination $backupArchive
-    }
-
-    try {
-        Move-Item -LiteralPath $publishArchive -Destination $archivePath
-    }
-    catch {
-        if ($hadArchive) {
-            try {
-                Move-Item -LiteralPath $backupArchive -Destination $archivePath
-            }
-            catch {
-                throw "Не удалось восстановить прежний архив $archivePath`: $($_.Exception.Message)"
-            }
-        }
-
-        throw
-    }
-
-    if ($hadArchive) {
+    Move-Item -LiteralPath $publishArchive -Destination $archivePath
+    $newPublished = $true
+    Remove-Item -LiteralPath $staging -Recurse -Force
+    if ($backupMoved) {
         Remove-Item -LiteralPath $backupArchive -Force
+        $backupMoved = $false
     }
     Write-Host "Архив создан: $archivePath"
 }
+catch {
+    $originalError = $_
+    if ($backupMoved) {
+        try {
+            if ($newPublished) {
+                Remove-Item -LiteralPath $archivePath -Force
+            }
+            Move-Item -LiteralPath $backupArchive -Destination $archivePath
+            $backupMoved = $false
+        }
+        catch {
+            throw "Ошибка публикации: $($originalError.Exception.Message). Не удалось восстановить прежний архив; он сохранён в $backupArchive`: $($_.Exception.Message)"
+        }
+    }
+    throw $originalError
+}
 finally {
     if (Test-Path -LiteralPath $staging) {
-        Remove-Item -LiteralPath $staging -Recurse -Force
+        Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction Continue
     }
     if (Test-Path -LiteralPath $publishArchive) {
-        Remove-Item -LiteralPath $publishArchive -Force
+        Remove-Item -LiteralPath $publishArchive -Force -ErrorAction Continue
+    }
+    if ((Test-Path -LiteralPath $backupDirectory) -and -not $backupMoved) {
+        Remove-Item -LiteralPath $backupDirectory -Force -ErrorAction Continue
     }
 }
 
